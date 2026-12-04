@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Evaluador PyME - Banca de Empresas</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #f4f6f9; margin: 0; padding: 30px; }
+        .contenedor { max-width: 550px; margin: auto; background: white; padding: 25px 35px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        h2 { color: #1a3b5c; margin-top: 0; border-bottom: 2px solid #e1e8ed; padding-bottom: 10px; }
+        label { display: block; margin-top: 12px; font-weight: 600; color: #333; font-size: 14px; }
+        input { width: 100%; padding: 9px; margin-top: 5px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        button { width: 100%; margin-top: 20px; padding: 12px; background-color: #1a3b5c; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; font-weight: bold; }
+        button:hover { background-color: #12283f; }
+        #resultado { margin-top: 20px; padding: 15px; border-radius: 6px; display: none; font-weight: bold; }
+        .aprobado { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .riesgo { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    </style>
+</head>
+<body>
+    <div class="contenedor">
+        <h2>Pre-Evaluación de Crédito Empresarial</h2>
+        <form id="formRiesgo">
+            <label>Antigüedad de la empresa (años):</label>
+            <input type="number" id="antiguedad" value="8" min="0" max="120" required>
+            <label>Ventas anuales (Millones MXN/USD):</label>
+            <input type="number" step="0.01" id="ventas" value="45.5" min="0.1" required>
+            <label>Monto de crédito solicitado (Millones):</label>
+            <input type="number" step="0.01" id="monto" value="6.0" min="0.1" required>
+            <label>Ratio de endeudamiento (Ej. 0.45 = 45%):</label>
+            <input type="number" step="0.01" id="endeudamiento" value="0.42" min="0" max="5" required>
+            <label>Score Buró Empresarial (300 a 850):</label>
+            <input type="number" id="score" value="710" min="300" max="850" required>
+            <button type="submit">Evaluar Riesgo con IA</button>
+        </form>
+        <div id="resultado"></div>
+    </div>
+    <script>
+        document.getElementById('formRiesgo').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const divRes = document.getElementById('resultado');
+            divRes.style.display = 'block';
+            divRes.className = '';
+            divRes.innerHTML = 'Consultando API del modelo...';
+            const payload = {
+                antiguedad_anios: parseInt(document.getElementById('antiguedad').value),
+                ventas_anuales_mdp: parseFloat(document.getElementById('ventas').value),
+                monto_solicitado_mdp: parseFloat(document.getElementById('monto').value),
+                ratio_endeudamiento: parseFloat(document.getElementById('endeudamiento').value),
+                score_buro_empresarial: parseInt(document.getElementById('score').value)
+            };
+            try {
+                const respuesta = await fetch('/api/evaluar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await respuesta.json();
+                if (respuesta.ok) {
+                    divRes.className = data.prediccion_clase === 1 ? 'riesgo' : 'aprobado';
+                    divRes.innerHTML = `Dictamen: ${data.dictamen_comercial} <br> Probabilidad estimada de impago: ${data.probabilidad_impago_pct}%`;
+                } else {
+                    divRes.className = 'riesgo';
+                    divRes.innerHTML = `Error de validación: ${JSON.stringify(data.detail)}`;
+                }
+            } catch (error) {
+                divRes.className = 'riesgo';
+                divRes.innerHTML = 'Error de conexión con el servidor Backend.';
+            }
+        });
+    </script>
+</body>
+</html>
