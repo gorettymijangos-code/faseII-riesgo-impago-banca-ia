@@ -25,6 +25,8 @@ jobs:
           pip install pytest httpx
 
       - name: Ejecutar pruebas automatizadas de modelo, datos y API
+        env:
+          PYTHONPATH: .
         run: pytest -v tests/
 
       - name: Verificar sintaxis del Dockerfile
